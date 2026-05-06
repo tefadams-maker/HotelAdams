@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0" style="letter-spacing:1px">
+            <i class="fas fa-broom me-2 text-secondary"></i>Panel de Limpieza
+        </h4>
+        <div class="d-flex gap-2 align-items-center">
+            <span class="badge bg-danger fs-6 px-3 py-2">{{ sucias|length }} Pendientes</span>
+            {% if session.get('usuario_rol') in ['Supervisor', 'Administrador'] %}
+            <a href="/limpieza/historial" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-history me-1"></i>Ver Historial
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- HABITACIONES POR LIMPIAR -->
+    <h5 class="text-danger mb-3 fw-bold">🚨 Por Limpiar — Prioridad</h5>
+
+    <div class="row g-4">
+        {% for hab in sucias %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-danger shadow h-100" style="border-width:2px!important">
+
+                <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center py-3">
+                    <h5 class="mb-0 fw-bold">Hab. {{ hab.numero }}
+                        <small class="opacity-75 fw-normal">({{ hab.tipo }})</small>
+                    </h5>
+                    <span class="badge bg-white text-danger fw-bold">Sucia</span>
+                </div>
+
+                <div class="card-body px-4 py-3">
+
+                    <p class="fw-bold mb-3 text-uppercase" style="font-size:.75rem;letter-spacing:1.5px">
+                        📋 Checklist de Limpieza
+                    </p>
+
+                    <!-- 1. Sábanas — CHECK PRINCIPAL + detalle de referencia -->
+                    <div class="mb-3 p-3 rounded" style="background:#fff8f8;border:1px solid #f5c6c6">
+                        <label class="d-flex align-items-center gap-2 fw-bold mb-2" style="font-size:.95rem;cursor:pointer">
+                            <input type="checkbox" class="form-check-input check-item" style="width:20px;height:20px">
+                            🛏️ Cambiar Sábanas
+                        </label>
+                        <ul class="mb-0 ps-4 text-muted" style="font-size:.78rem;line-height:1.8">
+                            <li>Retirar sábanas usadas</li>
+                            <li>Colocar sábanas limpias</li>
+                        </ul>
+                    </div>
+
+                    <!-- 2. Limpieza General -->
+                    <div class="mb-3 p-3 rounded" style="background:#f8fff8;border:1px solid #c6e6c6">
+                        <label class="d-flex align-items-center gap-2 fw-bold mb-2" style="font-size:.95rem;cursor:pointer">
+                            <input type="checkbox" class="form-check-input check-item" style="width:20px;height:20px">
+                            🧹 Limpieza General
+                        </label>
+                        <ul class="mb-0 ps-4 text-muted" style="font-size:.78rem;line-height:1.8">
+                            <li>Suelos (barrer / trapear)</li>
+                            <li>Espejos y ventanas</li>
+                            <li>Mesa / Superficies</li>
+                            <li>Baño (inodoro, lavamanos)</li>
+                            <li>Ducha (paredes, piso, desagüe)</li>
+                        </ul>
+                    </div>
+
+                    <!-- 3. Suministros -->
+                    <div class="mb-4 p-3 rounded" style="background:#f8f8ff;border:1px solid #c6c6f5">
+                        <label class="d-flex align-items-center gap-2 fw-bold mb-2" style="font-size:.95rem;cursor:pointer">
+                            <input type="checkbox" class="form-check-input check-item" style="width:20px;height:20px">
+                            🧴 Verificar Suministros
+                        </label>
+                        <ul class="mb-0 ps-4 text-muted" style="font-size:.78rem;line-height:1.8">
+                            <li>Papel higiénico</li>
+                            <li>Jabón</li>
+                            <li>Toallas limpias</li>
+                        </ul>
+                    </div>
+
+                    <!-- Progreso -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1" style="font-size:.75rem">
+                            <span class="text-muted">Progreso</span>
+                            <span class="fw-bold progress-label">0 / 3</span>
+                        </div>
+                        <div class="progress" style="height:10px;border-radius:8px">
+                            <div class="progress-bar bg-success progress-bar-striped progress-bar-animated"
+                                 style="width:0%" role="progressbar"></div>
+                        </div>
+                    </div>
+
+                    <!-- Botón -->
+                    <a href="/limpieza/{{ hab.id }}/Limpia"
+                       class="btn btn-success w-100 btn-lg shadow fw-bold btn-marcar disabled">
+                        <i class="fas fa-check-circle me-1"></i> Marcar como LIMPIA
+                    </a>
+                    <p class="text-center text-muted mt-2 mb-0 aviso-checklist" style="font-size:.75rem">
+                        Marca las 3 secciones para habilitar el botón
+                    </p>
+
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="col-12">
+            <div class="alert alert-success text-center py-5 shadow-sm">
+                <i class="fas fa-star fa-2x mb-3 d-block"></i>
+                <h4 class="fw-bold">¡Excelente trabajo!</h4>
+                <p class="mb-0">No hay habitaciones pendientes de limpieza.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <hr class="my-5">
+
+    <!-- HABITACIONES YA LIMPIAS -->
+    <h5 class="text-success mb-3 fw-bold">✅ Ya Limpias — Listas para Venta</h5>
+    {% if limpias %}
+    <div class="row g-3">
+        {% for hab in limpias %}
+        <div class="col-md-2 col-sm-4 col-6">
+            <div class="card border-success text-center shadow-sm">
+                <div class="card-body py-3">
+                    <h5 class="mb-0 fw-bold">{{ hab.numero }}</h5>
+                    <small class="text-muted">{{ hab.tipo }}</small>
+                    <div class="mt-2 text-success fw-semibold" style="font-size:.8rem">
+                        <i class="fas fa-check me-1"></i>Lista
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted">Aún no hay habitaciones limpias confirmadas.</p>
+    {% endif %}
+
+</div>
+
+{% block extra_js %}
+<script>
+// Por cada tarjeta de habitación, controlar progreso y habilitar botón
+document.querySelectorAll('.card').forEach(card => {
+    const checks = card.querySelectorAll('.check-item');
+    if (!checks.length) return;
+
+    const total = checks.length; // ahora son 3
+    const bar   = card.querySelector('.progress-bar');
+    const label = card.querySelector('.progress-label');
+    const btn   = card.querySelector('.btn-marcar');
+    const aviso = card.querySelector('.aviso-checklist');
+
+    function actualizar() {
+        const marcados = [...checks].filter(c => c.checked).length;
+        const pct = Math.round((marcados / total) * 100);
+
+        bar.style.width = pct + '%';
+        label.textContent = marcados + ' / ' + total;
+
+        if (marcados === total) {
+            btn.classList.remove('disabled');
+            if (aviso) aviso.textContent = '✅ ¡Todo listo! Puedes marcarla como limpia.';
+        } else {
+            btn.classList.add('disabled');
+            if (aviso) aviso.textContent = 'Marca las 3 secciones para habilitar el botón';
+        }
+    }
+
+    checks.forEach(c => c.addEventListener('change', actualizar));
+});
+</script>
+{% endblock %}
+
+{% endblock %}

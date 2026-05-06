@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0" style="letter-spacing:1px">
+            <i class="fas fa-cash-register me-2 text-secondary"></i>Caja Diaria
+        </h4>
+        <form method="GET" class="d-flex gap-2 align-items-center">
+            <input type="date" name="fecha" class="form-control form-control-sm" value="{{ fecha_str }}" style="width:160px">
+            <button class="btn btn-sm btn-primary"><i class="fas fa-search"></i> Ver</button>
+        </form>
+    </div>
+
+    <h6 class="text-muted mb-4">Resumen del día: <strong>{{ fecha.strftime('%d/%m/%Y') }}</strong></h6>
+
+    <!-- Tarjetas resumen -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body p-4" style="background:#f8fff8;border-left:4px solid #27AE60">
+                    <h6 class="text-uppercase fw-semibold text-muted mb-2" style="font-size:.75rem;letter-spacing:1.5px">Total Ingresos</h6>
+                    <h2 class="fw-bold text-success mb-0">S/ {{ '%.2f'|format(total_ingresos) }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body p-4" style="background:#fff8f8;border-left:4px solid #E74C3C">
+                    <h6 class="text-uppercase fw-semibold text-muted mb-2" style="font-size:.75rem;letter-spacing:1.5px">Total Egresos</h6>
+                    <h2 class="fw-bold text-danger mb-0">S/ {{ '%.2f'|format(total_egresos) }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body p-4" style="border-left:4px solid #1C1C1C">
+                    <h6 class="text-uppercase fw-semibold text-muted mb-2" style="font-size:.75rem;letter-spacing:1.5px">Balance</h6>
+                    <h2 class="fw-bold mb-0 {% if balance >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        S/ {{ '%.2f'|format(balance) }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ingresos por método -->
+    {% if ingresos_metodo %}
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-header" style="background:#1C1C1C;color:#fff">
+            <i class="fas fa-wallet me-2"></i><span class="fw-bold">Ingresos por Método de Pago</span>
+        </div>
+        <div class="card-body p-4">
+            <div class="row g-3">
+                {% for metodo, monto in ingresos_metodo.items() %}
+                <div class="col-md-3 col-6">
+                    <div class="p-3 rounded text-center" style="background:#F5F3F0;border:1px solid #D5D0CA">
+                        <div class="fw-bold" style="font-size:.8rem;letter-spacing:1px">{{ metodo }}</div>
+                        <div class="fw-bold fs-5 mt-1">S/ {{ '%.2f'|format(monto) }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+
+        <!-- Check-ins del día -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header" style="background:#1C1C1C;color:#fff">
+                    <i class="fas fa-user-plus me-2"></i><span class="fw-bold">Check-ins ({{ checkins|length }})</span>
+                </div>
+                {% if checkins %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" style="font-size:.88rem">
+                        <thead style="background:#F5F3F0">
+                            <tr><th class="ps-3">Hab.</th><th>Huésped</th><th>Método</th><th class="pe-3 text-end">Pagado</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for r in checkins %}
+                            <tr>
+                                <td class="ps-3 fw-bold">{{ r.habitacion.numero }}</td>
+                                <td>{{ r.huesped.nombre }} {{ r.huesped.apellido }}</td>
+                                <td><span class="badge bg-secondary">{{ r.metodo_pago or '-' }}</span></td>
+                                <td class="pe-3 text-end fw-bold">S/ {{ '%.2f'|format(r.precio_pagado) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="card-body text-center text-muted py-4">Sin check-ins hoy.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Ventas Bar + Servicios -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header" style="background:#1C1C1C;color:#fff">
+                    <i class="fas fa-cocktail me-2"></i><span class="fw-bold">Ventas Bar ({{ ventas_bar|length }})</span>
+                </div>
+                {% if ventas_bar %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" style="font-size:.88rem">
+                        <thead style="background:#F5F3F0">
+                            <tr><th class="ps-3">Producto</th><th>Cant.</th><th>Método</th><th class="pe-3 text-end">Total</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for v in ventas_bar %}
+                            <tr>
+                                <td class="ps-3">{{ v.producto.nombre }}</td>
+                                <td>{{ v.cantidad }}</td>
+                                <td><span class="badge bg-secondary">{{ v.metodo_pago }}</span></td>
+                                <td class="pe-3 text-end fw-bold">S/ {{ '%.2f'|format(v.total) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="card-body text-center text-muted py-3">Sin ventas en bar hoy.</div>
+                {% endif %}
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header" style="background:#1C1C1C;color:#fff">
+                    <i class="fas fa-concierge-bell me-2"></i><span class="fw-bold">Servicios Cobrados ({{ servicios|length }})</span>
+                </div>
+                {% if servicios %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" style="font-size:.88rem">
+                        <thead style="background:#F5F3F0">
+                            <tr><th class="ps-3">Orden</th><th>Método</th><th class="pe-3 text-end">Total</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for s in servicios %}
+                            <tr>
+                                <td class="ps-3">#{{ s.id }}</td>
+                                <td><span class="badge bg-secondary">{{ s.metodo_pago or '-' }}</span></td>
+                                <td class="pe-3 text-end fw-bold">S/ {{ '%.2f'|format(s.total) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="card-body text-center text-muted py-3">Sin servicios cobrados hoy.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Egresos del día -->
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header" style="background:#1C1C1C;color:#fff">
+                    <i class="fas fa-file-invoice-dollar me-2"></i><span class="fw-bold">Egresos del día ({{ egresos_dia|length }})</span>
+                </div>
+                {% if egresos_dia %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" style="font-size:.88rem">
+                        <thead style="background:#F5F3F0">
+                            <tr><th class="ps-3">Categoría</th><th>Descripción</th><th>Registrado por</th><th class="pe-3 text-end">Monto</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for e in egresos_dia %}
+                            <tr>
+                                <td class="ps-3"><span class="badge bg-danger">{{ e.categoria }}</span></td>
+                                <td>{{ e.descripcion }}</td>
+                                <td class="text-muted">{{ e.registrado_por or '-' }}</td>
+                                <td class="pe-3 text-end fw-bold text-danger">- S/ {{ '%.2f'|format(e.monto) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="card-body text-center text-muted py-3">Sin egresos registrados hoy.</div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

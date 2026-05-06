@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3><i class="fas fa-concierge-bell text-primary"></i> Servicios Adicionales</h3>
+        <div>
+            <a href="{{ url_for('admin_servicios') }}" class="btn btn-outline-primary me-2">
+                <i class="fas fa-cog"></i> Admin Precios
+            </a>
+            <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#formNuevaOrden">
+                <i class="fas fa-plus"></i> Nueva Orden
+            </button>
+        </div>
+    </div>
+
+    <!-- 📝 FORMULARIO DE NUEVA ORDEN -->
+    <div class="collapse mb-4" id="formNuevaOrden">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">📋 Registrar Orden</div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('servicios_guardar') }}">
+                    
+                    <!-- Tipo de Cliente -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Tipo de Cliente</label>
+                            <select name="tipo_cliente" id="tipo_cliente" class="form-select" onchange="toggleCliente()">
+                                <option value="Huésped">🏨 Huésped (Cargo a habitación)</option>
+                                <option value="Externo">👤 Externo (Pago directo)</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Campos para Huésped -->
+                        <div class="col-md-6" id="campo_huesped">
+                            <label class="form-label">Habitación / Huésped</label>
+                            <select name="reserva_id" class="form-select">
+                                <option value="">-- Seleccionar Habitación Activa --</option>
+                                {% for r in reservas_activas %}
+                                <option value="{{ r.id }}">
+                                    Hab. {{ r.habitacion.numero }} - {{ r.huesped.nombre }} {{ r.huesped.apellido }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Campos para Externo -->
+                        <div class="col-md-6" id="campo_externo" style="display: none;">
+                            <div class="row g-2">
+                                <div class="col-7">
+                                    <label class="form-label">Nombre Completo</label>
+                                    <input type="text" name="nombre_externo" class="form-control" placeholder="Cliente externo">
+                                </div>
+                                <div class="col-5">
+                                    <label class="form-label">DNI / Teléfono</label>
+                                    <input type="text" name="dni_externo" class="form-control" placeholder="Opcional">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 📦 Lista de Servicios -->
+                    <label class="form-label fw-bold mb-2">Detalle de Servicios</label>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm align-middle" id="tabla_servicios">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Categoría</th>
+                                    <th>Servicio</th>
+                                    <th width="100">Cantidad</th>
+                                    <th width="100">P. Unit.</th>
+                                    <th width="100">Subtotal</th>
+                                    <th width="40"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="lista_servicios">
+                                <!-- Fila inicial -->
+                                <tr class="fila_servicio">
+                                    <td>
+                                        <select class="form-select form-select-sm cat-select" onchange="filtrarServicios(this)">
+                                            <option value="">Seleccionar...</option>
+                                            {% for c in categorias %}
+                                            <option value="{{ c }}">{{ c }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select name="servicio_id" class="form-select form-select-sm serv-select" onchange="actualizarPrecio(this)">
+                                            <option value="">Primero elige categoría</option>
+                                        </select>
+                                    </td>
+                                    <td><input type="number" name="cantidad" class="form-control form-control-sm cantidad-input" min="1" value="1" oninput="calcularFila(this)"></td>
+                                    <td><input type="text" class="form-control form-control-sm precio-display" readonly value="0.00"></td>
+                                    <td><input type="text" class="form-control form-control-sm fw-bold subtotal-display" readonly value="0.00"></td>
+                                    <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarFila(this)">×</button></td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" class="text-end fw-bold">TOTAL ORDEN:</td>
+                                    <td><input type="text" id="total_orden" class="form-control fw-bold text-success" readonly value="0.00"></td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mb-3" onclick="agregarFila()">
+                        <i class="fas fa-plus"></i> Agregar otro servicio
+                    </button>
+
+                    <!-- Método de Pago -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Forma de Pago</label>
+                            <select name="forma_pago" id="forma_pago" class="form-select">
+                                <option value="Efectivo">💵 Efectivo</option>
+                                <option value="Yape">📱 Yape</option>
+                                <option value="Tarjeta">💳 Tarjeta</option>
+                                <option value="habitacion">🏠 Cargo a Habitación</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Observaciones</label>
+                            <input type="text" name="observaciones" class="form-control" placeholder="Ej: Hora de masaje, tipo de tinte...">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="fas fa-save"></i> Guardar Orden
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📊 TABLA DE ÓRDENES -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold">📜 Historial de Órdenes</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th>Detalle</th>
+                            <th>Total</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for o in ordenes %}
+                        <tr class="{% if o.estado == 'Cobrado' %}text-muted{% endif %}">
+                            <td>#{{ o.id }}</td>
+                            <td>{{ o.fecha_solicitud.strftime('%d/%m %H:%M') }}</td>
+                            <td>
+                                {% if o.cliente_tipo == 'Huésped' and o.reserva %}
+                                    <span class="badge bg-primary">🏨 Hab. {{ o.reserva.habitacion.numero }}</span><br>
+                                    <small>{{ o.reserva.huesped.nombre }} {{ o.reserva.huesped.apellido }}</small>
+                                {% else %}
+                                    <span class="badge bg-secondary">👤 {{ o.nombre_externo or 'Externo' }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% for d in o.detalles %}
+                                    <span class="badge bg-light text-dark border me-1">{{ d.cantidad }}x {{ d.servicio.nombre }} ({{ d.servicio.categoria }})</span>
+                                {% endfor %}
+                            </td>
+                            <td class="fw-bold">S/ {{ "%.2f"|format(o.total) }}</td>
+                            <td>
+                                {% set color = 'bg-warning text-dark' if o.estado == 'Pendiente' else 'bg-info text-dark' if o.estado == 'En Proceso' else 'bg-success' if o.estado == 'Listo' else 'bg-secondary' %}
+                                <span class="badge {{ color }}">{{ o.estado }}</span>
+                            </td>
+                            <td>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                                        Estado
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="{{ url_for('servicios_cambiar_estado', id=o.id, estado='Pendiente') }}">🕒 Pendiente</a></li>
+                                        <li><a class="dropdown-item" href="{{ url_for('servicios_cambiar_estado', id=o.id, estado='En Proceso') }}">🧺 En Proceso</a></li>
+                                        <li><a class="dropdown-item" href="{{ url_for('servicios_cambiar_estado', id=o.id, estado='Listo') }}">✅ Listo para cobrar</a></li>
+                                        <li><a class="dropdown-item" href="{{ url_for('servicios_cambiar_estado', id=o.id, estado='Cobrado') }}">💰 Cobrado</a></li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" class="text-center py-4 text-muted">No hay órdenes registradas aún.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 🧠 SCRIPTS PARA FUNCIONALIDAD -->
+<script>
+    // Alternar campos Huésped / Externo
+    function toggleCliente() {
+        const tipo = document.getElementById('tipo_cliente').value;
+        document.getElementById('campo_huesped').style.display = tipo === 'Huésped' ? 'block' : 'none';
+        document.getElementById('campo_externo').style.display = tipo === 'Externo' ? 'block' : 'none';
+        
+        const pagoSelect = document.getElementById('forma_pago');
+        if (tipo === 'Externo') {
+            pagoSelect.value = 'Efectivo';
+            pagoSelect.querySelector('option[value="habitacion"]').style.display = 'none';
+        } else {
+            pagoSelect.querySelector('option[value="habitacion"]').style.display = 'block';
+        }
+    }
+
+    // Filtrar servicios por categoría (AJAX a nuestra API)
+    function filtrarServicios(select) {
+        const cat = select.value;
+        const row = select.closest('tr');
+        const servSelect = row.querySelector('.serv-select');
+        
+        servSelect.innerHTML = '<option value="">Cargando...</option>';
+        servSelect.value = '';
+        
+        if (!cat) {
+            servSelect.innerHTML = '<option value="">Primero elige categoría</option>';
+            return;
+        }
+
+        fetch(`/api/servicios_por_categoria?cat=${cat}`)
+            .then(response => response.json())
+            .then(data => {
+                servSelect.innerHTML = '<option value="">Seleccionar servicio...</option>';
+                data.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.id;
+                    opt.textContent = `${s.nombre} (S/ ${s.precio_base.toFixed(2)})`;
+                    opt.dataset.precio = s.precio_base;
+                    servSelect.appendChild(opt);
+                });
+            });
+    }
+
+    // Actualizar precio unitario al cambiar servicio
+    function actualizarPrecio(select) {
+        const option = select.options[select.selectedIndex];
+        const precio = parseFloat(option.dataset.precio) || 0;
+        const row = select.closest('tr');
+        row.querySelector('.precio-display').value = precio.toFixed(2);
+        calcularFila(row.querySelector('.cantidad-input'));
+    }
+
+    // Calcular subtotal por fila
+    function calcularFila(input) {
+        const row = input.closest('tr');
+        const precio = parseFloat(row.querySelector('.precio-display').value) || 0;
+        const cantidad = parseInt(input.value) || 0;
+        const subtotal = precio * cantidad;
+        row.querySelector('.subtotal-display').value = subtotal.toFixed(2);
+        calcularTotal();
+    }
+
+    // Calcular total general
+    function calcularTotal() {
+        let total = 0;
+        document.querySelectorAll('.subtotal-display').forEach(inp => {
+            total += parseFloat(inp.value) || 0;
+        });
+        document.getElementById('total_orden').value = total.toFixed(2);
+    }
+
+    // Agregar nueva fila
+    function agregarFila() {
+        const tabla = document.getElementById('lista_servicios');
+        const primeraFila = tabla.querySelector('.fila_servicio');
+        const nuevaFila = primeraFila.cloneNode(true);
+        nuevaFila.querySelectorAll('input, select').forEach(el => el.value = '');
+        nuevaFila.querySelector('.cantidad-input').value = 1;
+        tabla.appendChild(nuevaFila);
+    }
+
+    // Eliminar fila
+    function eliminarFila(btn) {
+        const filas = document.querySelectorAll('.fila_servicio');
+        if (filas.length > 1) {
+            btn.closest('tr').remove();
+            calcularTotal();
+        } else {
+            alert('⚠️ Debe haber al menos una fila.');
+        }
+    }
+
+    // Inicializar
+    toggleCliente();
+</script>
+{% endblock %}

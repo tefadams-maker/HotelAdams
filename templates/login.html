@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso — Hotel Adams</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ha-black:  #1C1C1C;
+            --ha-cream:  #EDEAE6;
+            --ha-cream2: #F5F3F0;
+            --ha-white:  #FFFFFF;
+            --ha-gray:   #888888;
+            --ha-border: #D5D0CA;
+        }
+
+        * { font-family: 'Montserrat', sans-serif; box-sizing: border-box; }
+
+        body {
+            background-color: var(--ha-cream);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-card {
+            background: var(--ha-white);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.12);
+            overflow: hidden;
+            max-width: 860px;
+            width: 100%;
+        }
+
+        /* ── Panel izquierdo: identidad del hotel ── */
+        .login-left {
+            background-color: var(--ha-black);
+            color: var(--ha-white);
+            padding: 60px 40px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .login-left .logo-mark {
+            width: 90px;
+            height: 90px;
+        }
+
+        /* el SVG es negro, lo invertimos a blanco sobre fondo negro */
+        .login-left .logo-mark img {
+            width: 100%;
+            height: 100%;
+            filter: invert(1);
+        }
+
+        .login-left .brand-hotel {
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 6px;
+            opacity: 0.6;
+            text-transform: uppercase;
+            margin-bottom: -14px;
+        }
+        .login-left .brand-name {
+            font-size: 2.4rem;
+            font-weight: 700;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+        }
+        .login-left .brand-sub {
+            font-size: 0.7rem;
+            font-weight: 400;
+            letter-spacing: 3px;
+            opacity: 0.45;
+            text-transform: uppercase;
+        }
+
+        /* línea decorativa */
+        .login-left .divider {
+            width: 40px;
+            height: 1px;
+            background: rgba(255,255,255,0.3);
+            margin: 4px auto;
+        }
+
+        /* ── Panel derecho: formulario ── */
+        .login-right {
+            padding: 60px 50px;
+            background: var(--ha-white);
+        }
+
+        .login-right h4 {
+            font-weight: 700;
+            font-size: 1.3rem;
+            color: var(--ha-black);
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+        .login-right .subtitle {
+            font-size: 0.8rem;
+            color: var(--ha-gray);
+            letter-spacing: 0.5px;
+            margin-bottom: 32px;
+        }
+
+        .form-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--ha-black);
+        }
+
+        .form-control {
+            border: 1px solid var(--ha-border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 0.9rem;
+            background-color: var(--ha-cream2);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-control:focus {
+            border-color: var(--ha-black);
+            box-shadow: 0 0 0 3px rgba(28,28,28,0.08);
+            background-color: var(--ha-white);
+        }
+
+        .btn-login {
+            background-color: var(--ha-black);
+            color: var(--ha-white);
+            border: none;
+            border-radius: 8px;
+            padding: 13px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: background-color 0.2s, transform 0.15s;
+        }
+        .btn-login:hover {
+            background-color: #333;
+            transform: translateY(-1px);
+        }
+
+        .copyright {
+            color: var(--ha-gray);
+            font-size: 0.75rem;
+            letter-spacing: 0.3px;
+        }
+
+        hr { border-color: var(--ha-border); }
+
+        /* alerts */
+        .alert { border-radius: 8px; font-size: 0.88rem; }
+
+        @media (max-width: 767px) {
+            .login-left { padding: 40px 30px; }
+            .login-right { padding: 40px 30px; }
+            .login-left .brand-name { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container px-3">
+        <div class="card login-card mx-auto">
+            <div class="row g-0">
+
+                <!-- Izquierda: identidad visual -->
+                <div class="col-md-5 login-left">
+                    <div class="logo-mark">
+                        <img src="/static/img/logo.svg" alt="Hotel Adams">
+                    </div>
+                    <div class="divider"></div>
+                    <div>
+                        <div class="brand-hotel">Hotel</div>
+                        <div class="brand-name">Adams</div>
+                    </div>
+                    <div class="brand-sub">Sistema de Gestión</div>
+                </div>
+
+                <!-- Derecha: formulario -->
+                <div class="col-md-7 login-right">
+                    <h4>Bienvenido/a</h4>
+                    <p class="subtitle">Ingresa tus credenciales para continuar</p>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form method="POST">
+                        <div class="mb-4">
+                            <label class="form-label">Usuario</label>
+                            <input type="text" name="username" class="form-control"
+                                   placeholder="nombre de usuario" required autofocus>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label">Contraseña</label>
+                            <input type="password" name="password" class="form-control"
+                                   placeholder="••••••••" required>
+                        </div>
+                        <button type="submit" class="btn btn-login w-100 mb-4">
+                            Ingresar
+                        </button>
+                    </form>
+
+                    <hr>
+                    <p class="copyright text-center mb-0">
+                        © {{ 2025 }} Hotel Adams &mdash; Desarrollado por <strong>tef.adams</strong>
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

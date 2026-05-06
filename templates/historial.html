@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mt-4">
+
+    <!-- ENCABEZADO -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0" style="letter-spacing:1px">
+            <i class="fas fa-history me-2 text-secondary"></i>Historial de Reservas
+        </h4>
+        <div class="d-flex gap-2">
+            <a href="/export/reservas" class="btn btn-success">
+                <i class="fas fa-file-excel me-1"></i> Exportar Excel
+            </a>
+            <a href="/" class="btn btn-outline-secondary">
+                <i class="fas fa-home me-1"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body p-4">
+            <form method="GET" class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Desde</label>
+                    <input type="date" name="fecha_inicio" class="form-control"
+                        value="{{ request.args.get('fecha_inicio', '') }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Hasta</label>
+                    <input type="date" name="fecha_fin" class="form-control"
+                        value="{{ request.args.get('fecha_fin', '') }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Habitación</label>
+                    <input type="text" name="habitacion" class="form-control" placeholder="Ej: 205"
+                        value="{{ request.args.get('habitacion', '') }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Estado</label>
+                    <select name="estado" class="form-select">
+                        <option value="">Todas</option>
+                        <option value="Activa"     {% if request.args.get('estado') == 'Activa'     %}selected{% endif %}>Activas</option>
+                        <option value="Reservada"  {% if request.args.get('estado') == 'Reservada'  %}selected{% endif %}>Pre-Reservas</option>
+                        <option value="Finalizada" {% if request.args.get('estado') == 'Finalizada' %}selected{% endif %}>Finalizadas</option>
+                        <option value="Cancelada"  {% if request.args.get('estado') == 'Cancelada'  %}selected{% endif %}>Canceladas</option>
+                        <option value="Crédito"    {% if request.args.get('estado') == 'Crédito'    %}selected{% endif %}>A Crédito</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Huésped o DNI</label>
+                    <input type="text" name="busqueda" class="form-control" placeholder="Nombre o DNI..."
+                        value="{{ request.args.get('busqueda', '') }}">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter me-1"></i> Filtrar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TABLA -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead style="background:#1C1C1C; color:white;">
+                        <tr>
+                            <th class="ps-4 py-3">Hab.</th>
+                            <th class="py-3">Huésped</th>
+                            <th class="py-3">Entrada</th>
+                            <th class="py-3">Salida</th>
+                            <th class="py-3">Total</th>
+                            <th class="py-3">Pagado</th>
+                            <th class="py-3">Saldo</th>
+                            <th class="py-3">Método</th>
+                            <th class="py-3">Estado</th>
+                            <th class="pe-4 py-3 text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in reservas %}
+                        {% set saldo = r.precio_total - r.precio_pagado %}
+                        <tr class="{% if r.estado == 'Activa' %}table-info{% elif r.estado == 'Reservada' %}table-warning{% elif r.estado == 'Cancelada' %}table-secondary{% elif saldo > 0 %}table-warning{% endif %}">
+                            <td class="ps-4 fw-bold">{{ r.habitacion.numero }}</td>
+                            <td>{{ r.huesped.nombre }} {{ r.huesped.apellido }}</td>
+                            <td>{{ r.fecha_entrada.strftime('%d/%m/%Y') }}</td>
+                            <td>{{ r.fecha_salida.strftime('%d/%m/%Y') if r.fecha_salida else 'Pendiente' }}</td>
+                            <td>S/ {{ "%.2f"|format(r.precio_total) }}</td>
+                            <td class="text-success fw-semibold">S/ {{ "%.2f"|format(r.precio_pagado) }}</td>
+                            <td class="{% if saldo > 0.5 %}text-danger fw-bold{% else %}text-success{% endif %}">
+                                S/ {{ "%.2f"|format(saldo) }}
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ r.metodo_pago or '-' }}</span></td>
+                            <td>
+                                {% if r.estado == 'Activa' %}
+                                    <span class="badge bg-primary">Activa</span>
+                                {% elif r.estado == 'Reservada' %}
+                                    <span class="badge bg-warning text-dark">Pre-Reserva</span>
+                                {% elif r.estado == 'Cancelada' %}
+                                    <span class="badge bg-secondary">Cancelada</span>
+                                {% else %}
+                                    <span class="badge bg-success">Finalizada</span>
+                                {% endif %}
+                            </td>
+                            <td class="pe-4 text-end">
+                                {% if r.estado == 'Reservada' %}
+                                    <a href="/reserva/confirmar/{{ r.id }}"
+                                       class="btn btn-sm btn-success me-1"
+                                       title="Confirmar llegada"
+                                       onclick="return confirm('¿Confirmar llegada de {{ r.huesped.nombre }}?')">
+                                        <i class="fas fa-check me-1"></i>Confirmar
+                                    </a>
+                                    <a href="/reserva/cancelar/{{ r.id }}"
+                                       class="btn btn-sm btn-outline-danger me-1"
+                                       title="Cancelar reserva"
+                                       onclick="return confirm('¿Cancelar esta pre-reserva?')">
+                                        <i class="fas fa-times"></i>
+                                    </a>
+                                {% elif r.estado == 'Activa' %}
+                                    <a href="/cargo-extra/{{ r.id }}" class="btn btn-sm btn-outline-success me-1" title="Cargar Extra">
+                                        <i class="fas fa-wine-bottle"></i>
+                                    </a>
+                                    <a href="/checkout/{{ r.id }}" class="btn btn-sm btn-warning me-1" title="Check-out">
+                                        <i class="fas fa-sign-out-alt"></i>
+                                    </a>
+                                {% endif %}
+                                {% if r.estado != 'Cancelada' %}
+                                <a href="/ticket/{{ r.id }}" target="_blank" class="btn btn-sm btn-dark me-1" title="Ver Ticket">
+                                    <i class="fas fa-print"></i>
+                                </a>
+                                {% endif %}
+                                <a href="/ficha/{{ r.huesped.id }}" class="btn btn-sm btn-primary me-1" title="Ver Ficha">
+                                    <i class="fas fa-id-card me-1"></i>Ficha
+                                </a>
+                                {% if session.get('usuario_rol') == 'Supervisor' %}
+                                <button class="btn btn-sm btn-outline-warning"
+                                        title="Corregir método de pago"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalPago{{ r.id }}">
+                                    <i class="fas fa-pen"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="10" class="text-center py-5 text-muted">
+                                <i class="fas fa-search fa-2x mb-2 d-block opacity-25"></i>
+                                No se encontraron reservas con esos filtros
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{# ── Modales de corrección de pago (uno por reserva, solo Supervisor) ── #}
+{% if session.get('usuario_rol') == 'Supervisor' %}
+{% for r in reservas %}
+<div class="modal fade" id="modalPago{{ r.id }}" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <form method="POST" action="/reserva/corregir-pago/{{ r.id }}">
+                <div class="modal-header" style="background:#1C1C1C;color:#fff">
+                    <h6 class="modal-title fw-bold">
+                        <i class="fas fa-pen me-2"></i>Corregir Pago — Hab. {{ r.habitacion.numero }}
+                    </h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="small text-muted mb-3">
+                        Método actual: <strong>{{ r.metodo_pago or '—' }}</strong>
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="font-size:.8rem">Nuevo método</label>
+                        <select name="metodo_pago" class="form-select form-select-sm" required>
+                            <option value="Efectivo"       {% if r.metodo_pago == 'Efectivo' %}selected{% endif %}>Efectivo</option>
+                            <option value="Yape"           {% if r.metodo_pago == 'Yape' %}selected{% endif %}>Yape</option>
+                            <option value="Tarjeta"        {% if r.metodo_pago == 'Tarjeta' %}selected{% endif %}>Tarjeta</option>
+                            <option value="Transferencia"  {% if r.metodo_pago == 'Transferencia' %}selected{% endif %}>Transferencia</option>
+                            <option value="Crédito"        {% if r.metodo_pago == 'Crédito' %}selected{% endif %}>Crédito Empresarial</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold" style="font-size:.8rem">Motivo de corrección</label>
+                        <input type="text" name="motivo" class="form-control form-control-sm"
+                               placeholder="Ej: cliente pagó con Yape, error al registrar">
+                    </div>
+                    {% if r.observaciones and '[CORRECCIÓN' in r.observaciones %}
+                    <div class="mt-3 p-2 rounded" style="background:#f5f3f0;font-size:.72rem;color:#888">
+                        <strong>Historial:</strong>
+                        {% for linea in r.observaciones.split('\n') %}
+                            {% if '[CORRECCIÓN' in linea %}<div>{{ linea }}</div>{% endif %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sm btn-warning fw-bold">
+                        <i class="fas fa-save me-1"></i>Guardar corrección
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+{% endblock %}

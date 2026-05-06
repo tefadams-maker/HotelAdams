@@ -1,0 +1,366 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mt-4">
+    <h3><i class="fas fa-user-plus"></i> Check-in / Nueva Reserva</h3>
+    <hr>
+
+    <form method="POST" action="/checkin" id="form-checkin">
+        
+        <!-- SECCIÓN 1: Fechas y Habitación -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-calendar-alt"></i> 1. Fechas y Habitación</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">📅 Fecha de Entrada</label>
+                        <input type="date" name="fecha_entrada" id="fecha_entrada" class="form-control" value="{{ hoy }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">📅 Fecha de Salida</label>
+                        <input type="date" name="fecha_salida" id="fecha_salida" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">🏨 Seleccionar Habitación</label>
+                    <select name="habitacion_id" id="habitacion_id" class="form-select" required>
+                        <option value="" selected disabled>-- Elige una habitación --</option>
+                        {% for hab in habitaciones %}
+                            {% set esta_ocupada = false %}
+                            {% set fecha_liberacion = '-' %}
+                            {% for res in reservas_activas %}
+                                {% if res.habitacion_id == hab.id %}
+                                    {% set esta_ocupada = true %}
+                                    {% set fecha_liberacion = res.fecha_salida.strftime('%d/%m') %}
+                                {% endif %}
+                            {% endfor %}
+                            <option value="{{ hab.id }}" data-price="{{ hab.precio_base }}" {% if hab_id_seleccionada == hab.id %}selected{% endif %}>
+                                Habitación {{ hab.numero }} | {{ hab.tipo }} | S/ {{ hab.precio_base }}
+                                {% if esta_ocupada %} 🔴 Ocupada hasta {{ fecha_liberacion }}
+                                {% elif hab.estado_limpieza == 'Sucia' %} 🧹 Sucia (Reservable)
+                                {% else %} ✅ Disponible {% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 2: Datos del Huésped -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-user"></i> 2. Datos del Huésped</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3"><label class="form-label">DNI / Pasaporte</label><input type="text" name="dni" class="form-control" required placeholder="12345678"></div>
+                    <div class="col-md-3"><label class="form-label">Nombre</label><input type="text" name="nombre" class="form-control" required></div>
+                    <div class="col-md-3"><label class="form-label">Apellido</label><input type="text" name="apellido" class="form-control" required></div>
+                    <div class="col-md-3"><label class="form-label">Nacionalidad</label><input type="text" name="nacionalidad" class="form-control" value="Perú"></div>
+                    <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" class="form-control"></div>
+                    <div class="col-md-6"><label class="form-label">Celular</label><input type="text" name="celular" class="form-control"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 3: Ajustes de Precio -->
+        <div class="card shadow-sm mb-4 border-primary">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-calculator"></i> 3. Ajustes de Precio</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">🏷️ Descuento (S/)</label>
+                        <input type="number" step="0.01" name="descuento" id="input_descuento" class="form-control" value="0.00" placeholder="0.00" oninput="calcularTotal()">
+                        <small class="text-muted">Se resta del total</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">🧾 Cargo IG / Adicional (S/)</label>
+                        <input type="number" step="0.01" name="cargo_ig" id="input_cargo_ig" class="form-control" value="0.00" placeholder="0.00" oninput="calcularTotal()">
+                        <small class="text-muted">Se suma al total (facturación)</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">💰 Total Final</label>
+                        <input type="text" id="total_final_display" class="form-control fw-bold fs-5 text-success" value="S/ 0.00" readonly>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 4: Método de Pago -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-wallet"></i> 4. Método de Pago</h5>
+                <div class="form-check form-switch text-white">
+                    <input class="form-check-input" type="checkbox" id="toggleMixto" onchange="alternarPagoMixto()">
+                    <label class="form-check-label text-white small fw-bold" for="toggleMixto">🔀 Pago Dividido</label>
+                </div>
+            </div>
+            
+            <div class="card-body">
+                <!-- PAGO SIMPLE -->
+                <div id="pagoSimple">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-6">
+                            <label class="form-label">Monto a Registrar (S/)</label>
+                            <input type="number" step="0.01" name="pago" id="input_pago_simple" class="form-control" placeholder="Igual al Total Final">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Método de Pago</label>
+                            <select name="metodo_pago" id="metodo_pago" class="form-select">
+                                <option value="Efectivo">Efectivo</option>
+                                <option value="Yape">Yape</option>
+                                <option value="Tarjeta">Tarjeta</option>
+                                <option value="Transferencia">Transferencia</option>
+                                <option value="Crédito">🏢 Crédito Empresarial</option>
+                            </select>
+                        </div>
+                    </div>
+                    <!-- ✅ CAMPO EMPRESA PARA CRÉDITO (PAGO SIMPLE) -->
+                    <div class="mt-2" id="seccion_credito" style="display: none;">
+                        <label class="form-label small text-primary fw-bold">🏢 Empresa / RUC</label>
+                        <input type="text" name="empresa_credito" id="empresa_credito" class="form-control form-control-sm border-primary" placeholder="Ej: Empresa SAC / 20123456789">
+                        <small class="text-muted">Obligatorio para pago a crédito</small>
+                    </div>
+                </div>
+
+                <!-- PAGO DIVIDIDO -->
+                <div id="pagoMixto" style="display: none;">
+                    <div class="alert alert-info py-2 small mb-3">💡 Divide el pago total en dos partes.</div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label small">Monto 1</label>
+                            <input type="number" step="0.01" name="pago_1" id="pago_1" class="form-control form-control-sm" placeholder="0.00" oninput="calcularMixto()">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Método 1</label>
+                            <select name="metodo_1" id="metodo_1" class="form-select form-select-sm" onchange="verificarCreditoMixto()">
+                                <option value="Efectivo">Efectivo</option>
+                                <option value="Yape">Yape</option>
+                                <option value="Tarjeta">Tarjeta</option>
+                                <option value="Transferencia">Transferencia</option>
+                                <option value="Crédito">🏢 Crédito</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Monto 2</label>
+                            <input type="number" step="0.01" name="pago_2" id="pago_2" class="form-control form-control-sm" placeholder="0.00" oninput="calcularMixto()">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Método 2</label>
+                            <select name="metodo_2" id="metodo_2" class="form-select form-select-sm" onchange="verificarCreditoMixto()">
+                                <option value="Efectivo">Efectivo</option>
+                                <option value="Yape">Yape</option>
+                                <option value="Tarjeta">Tarjeta</option>
+                                <option value="Transferencia">Transferencia</option>
+                                <option value="Crédito">🏢 Crédito</option>
+                            </select>
+                        </div>
+                    </div>
+                    <!-- ✅ CAMPO EMPRESA PARA CRÉDITO (PAGO DIVIDIDO) -->
+                    <div class="mt-2" id="seccion_credito_mixto" style="display: none;">
+                        <label class="form-label small text-primary fw-bold">🏢 Empresa / RUC (Crédito)</label>
+                        <input type="text" name="empresa_credito_mixto" id="empresa_credito_mixto" class="form-control form-control-sm border-primary" placeholder="Ej: Empresa SAC / 20123456789">
+                        <small class="text-muted">Obligatorio si algún método es Crédito</small>
+                    </div>
+                    <input type="hidden" name="pago_total_mixto" id="pago_total_mixto">
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 5: Tipo de Reserva -->
+        <div class="card shadow-sm mb-4 border-warning">
+            <div class="card-header text-white" style="background:#1C1C1C">
+                <h5 class="mb-0"><i class="fas fa-bookmark me-1"></i> 5. Tipo de Registro</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="tipo_reserva" id="tipo_checkin" value="checkin" checked onchange="actualizarTipoReserva()">
+                            <label class="form-check-label fw-bold" for="tipo_checkin">
+                                <i class="fas fa-user-check text-success me-1"></i> Check-in Inmediato
+                            </label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="tipo_reserva" id="tipo_prereserva" value="prereserva" onchange="actualizarTipoReserva()">
+                            <label class="form-check-label fw-bold" for="tipo_prereserva">
+                                <i class="fas fa-calendar-plus text-warning me-1"></i> Pre-Reserva (futura)
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6" id="aviso_prereserva" style="display:none">
+                        <div class="alert alert-warning py-2 mb-0 small">
+                            <i class="fas fa-info-circle me-1"></i>
+                            La habitación <strong>no se marcará como ocupada</strong> hasta confirmar la llegada desde Historial.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTÓN FINAL -->
+        <div class="d-grid gap-2 mb-5">
+            <button type="submit" class="btn btn-success btn-lg" id="btn-checkin">
+                <i class="fas fa-save"></i> <span id="lbl-btn-checkin">Confirmar Check-in</span>
+            </button>
+            <div id="loading-msg" style="display:none;" class="text-center text-muted mt-2">
+                <i class="fas fa-spinner fa-spin"></i> Procesando...
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- 🧮 SCRIPTS -->
+<script>
+function calcularTotal() {
+    const precioNoche = parseFloat(document.getElementById('habitacion_id')?.options[document.getElementById('habitacion_id').selectedIndex]?.getAttribute('data-price')) || 0;
+    const f1 = document.getElementById('fecha_entrada')?.value;
+    const f2 = document.getElementById('fecha_salida')?.value;
+    let dias = 0;
+    if(f1 && f2) {
+        dias = Math.max(1, Math.ceil((new Date(f2) - new Date(f1)) / 86400000));
+    }
+    
+    const subtotal = precioNoche * dias;
+    const desc = parseFloat(document.getElementById('input_descuento')?.value) || 0;
+    const ig = parseFloat(document.getElementById('input_cargo_ig')?.value) || 0;
+    const total = Math.max(0, subtotal - desc + ig);
+    
+    const totalDisplay = document.getElementById('total_final_display');
+    if(totalDisplay) totalDisplay.value = `S/ ${total.toFixed(2)}`;
+    
+    const pagoSimple = document.getElementById('input_pago_simple');
+    if(pagoSimple && document.getElementById('pagoSimple')?.style.display !== 'none') {
+        pagoSimple.value = total.toFixed(2);
+    }
+}
+
+function alternarPagoMixto() {
+    const mixto = document.getElementById('toggleMixto').checked;
+    document.getElementById('pagoSimple').style.display = mixto ? 'none' : 'block';
+    document.getElementById('pagoMixto').style.display = mixto ? 'block' : 'none';
+    calcularTotal();
+    verificarCreditoMixto(); // Revisar crédito al cambiar modo
+}
+
+function calcularMixto() {
+    const p1 = parseFloat(document.getElementById('pago_1').value) || 0;
+    const p2 = parseFloat(document.getElementById('pago_2').value) || 0;
+    document.getElementById('pago_total_mixto').value = (p1 + p2).toFixed(2);
+}
+
+// ✅ NUEVA FUNCIÓN: Mostrar campo empresa si se selecciona Crédito (pago simple)
+function verificarCreditoSimple() {
+    const metodo = document.getElementById('metodo_pago').value;
+    const seccion = document.getElementById('seccion_credito');
+    const input = document.getElementById('empresa_credito');
+    
+    if(metodo === 'Crédito') {
+        seccion.style.display = 'block';
+        input.setAttribute('required', 'required');
+    } else {
+        seccion.style.display = 'none';
+        input.removeAttribute('required');
+        input.value = '';
+    }
+}
+
+// ✅ NUEVA FUNCIÓN: Mostrar campo empresa si hay Crédito en pago dividido
+function verificarCreditoMixto() {
+    const m1 = document.getElementById('metodo_1')?.value;
+    const m2 = document.getElementById('metodo_2')?.value;
+    const seccion = document.getElementById('seccion_credito_mixto');
+    const input = document.getElementById('empresa_credito_mixto');
+    
+    if(m1 === 'Crédito' || m2 === 'Crédito') {
+        seccion.style.display = 'block';
+        input.setAttribute('required', 'required');
+    } else {
+        seccion.style.display = 'none';
+        input.removeAttribute('required');
+        input.value = '';
+    }
+}
+
+// ✅ Event Listeners para crédito
+document.getElementById('metodo_pago')?.addEventListener('change', verificarCreditoSimple);
+document.getElementById('metodo_1')?.addEventListener('change', verificarCreditoMixto);
+document.getElementById('metodo_2')?.addEventListener('change', verificarCreditoMixto);
+
+function actualizarTipoReserva() {
+    const esPrereserva = document.getElementById('tipo_prereserva').checked;
+    document.getElementById('aviso_prereserva').style.display = esPrereserva ? 'block' : 'none';
+    document.getElementById('lbl-btn-checkin').textContent = esPrereserva ? 'Guardar Pre-Reserva' : 'Confirmar Check-in';
+}
+
+function verificarDisponibilidad() {
+    const f1 = document.getElementById('fecha_entrada').value;
+    const f2 = document.getElementById('fecha_salida').value;
+    if (!f1 || !f2) return;
+    fetch(`/api/disponibilidad?fecha_entrada=${f1}&fecha_salida=${f2}`)
+        .then(r => r.json())
+        .then(data => {
+            const sel = document.getElementById('habitacion_id');
+            Array.from(sel.options).forEach(opt => {
+                if (!opt.value) return;
+                if (data.ocupadas.includes(parseInt(opt.value))) {
+                    opt.disabled = true;
+                    if (!opt.text.includes('🔴')) opt.text += ' 🔴 Ocupada';
+                } else {
+                    opt.disabled = false;
+                    opt.text = opt.text.replace(' 🔴 Ocupada', '');
+                }
+            });
+            if (sel.options[sel.selectedIndex]?.disabled) {
+                sel.value = '';
+                calcularTotal();
+            }
+        });
+}
+
+// Inicializar al cargar
+document.getElementById('habitacion_id').addEventListener('change', calcularTotal);
+document.getElementById('fecha_entrada').addEventListener('change', function() { calcularTotal(); verificarDisponibilidad(); });
+document.getElementById('fecha_salida').addEventListener('change', function() { calcularTotal(); verificarDisponibilidad(); });
+window.addEventListener('DOMContentLoaded', function() {
+    calcularTotal();
+    verificarCreditoSimple();
+    verificarCreditoMixto();
+    actualizarTipoReserva();
+});
+
+// Validación al enviar
+document.getElementById('form-checkin').addEventListener('submit', function(e) {
+    const mixto = document.getElementById('toggleMixto').checked;
+    const total = parseFloat(document.getElementById('total_final_display').value.replace('S/ ','')) || 0;
+    
+    if(!mixto) {
+        const pago = parseFloat(document.getElementById('input_pago_simple').value) || 0;
+        if(pago <= 0) { e.preventDefault(); alert('⚠️ Ingresa el monto a registrar'); return; }
+        // Validar empresa si es crédito
+        if(document.getElementById('metodo_pago').value === 'Crédito') {
+            const empresa = document.getElementById('empresa_credito').value.trim();
+            if(!empresa) { e.preventDefault(); alert('⚠️ Ingresa la empresa/RUC para crédito'); return; }
+        }
+    } else {
+        const p1 = parseFloat(document.getElementById('pago_1').value) || 0;
+        const p2 = parseFloat(document.getElementById('pago_2').value) || 0;
+        if(p1 + p2 <= 0) { e.preventDefault(); alert('⚠️ Ingresa al menos un monto en pago dividido'); return; }
+        // Validar empresa si hay crédito en pago dividido
+        const m1 = document.getElementById('metodo_1').value;
+        const m2 = document.getElementById('metodo_2').value;
+        if(m1 === 'Crédito' || m2 === 'Crédito') {
+            const empresa = document.getElementById('empresa_credito_mixto').value.trim();
+            if(!empresa) { e.preventDefault(); alert('⚠️ Ingresa la empresa/RUC para crédito'); return; }
+        }
+    }
+    document.getElementById('btn-checkin').disabled = true;
+    document.getElementById('loading-msg').style.display = 'block';
+});
+</script>
+{% endblock %}

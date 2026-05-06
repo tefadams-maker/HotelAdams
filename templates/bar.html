@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3><i class="fas fa-candy-cane text-primary"></i> Bar - Ventas Rápidas</h3>
+        <a href="/" class="btn btn-outline-secondary"><i class="fas fa-home"></i> Volver</a>
+    </div>
+
+    <!-- 📊 RESUMEN DEL DÍA -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-success text-white text-center py-3 shadow-sm">
+                <h5>Ventas Hoy</h5>
+                <h2 class="mb-0">S/ {{ "%.2f"|format(total_hoy) }}</h2>
+                <small>{{ ventas_hoy|length }} transacciones</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🍹 FORMULARIO DE VENTA CON PAGO DIVIDIDO -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center">
+        <span>🍹 Registrar Venta</span>
+        <div class="form-check form-switch text-dark">
+            <input class="form-check-input" type="checkbox" id="bar_toggle_mixto" onchange="toggleBarMixto()">
+            <label class="form-check-label small fw-bold" for="bar_toggle_mixto">🔀 Pago Dividido</label>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="/bar/vender">
+            <div class="row g-2 mb-3">
+                <div class="col-md-5">
+                    <select name="producto_id" class="form-select" required>
+                        <option value="">Seleccionar producto</option>
+                        {% for p in productos %}<option value="{{ p.id }}">{{ p.nombre }} (S/ {{ p.precio }}) [Stock: {{ p.stock }}]</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="number" name="cantidad" class="form-control" placeholder="Cant." value="1" min="1" required>
+                </div>
+                <div class="col-md-5">
+                    <input type="text" name="observaciones" class="form-control" placeholder="Observaciones...">
+                </div>
+            </div>
+
+            <!-- 💵 PAGO SIMPLE (Visible por defecto) -->
+            <div id="bar_pago_simple" class="row g-2 align-items-end">
+                <div class="col-md-12">
+                    <label class="form-label small fw-bold">Método de Pago</label>
+                    <select name="metodo_pago" class="form-select">
+                        <option value="Efectivo">💵 Efectivo</option>
+                        <option value="Yape">📱 Yape</option>
+                        <option value="Tarjeta">💳 Tarjeta</option>
+                        <option value="Transferencia">🏦 Transferencia</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 🔀 PAGO DIVIDIDO (Oculto por defecto) -->
+            <div id="bar_pago_dividido" style="display: none;" class="mt-3 p-3 bg-light rounded border">
+                <div class="alert alert-info py-1 small mb-2">💡 Divide el total en dos partes.</div>
+                <div class="row g-2">
+                    <div class="col-md-5">
+                        <label class="form-label small">Monto 1</label>
+                        <input type="number" step="0.01" name="bar_pago_1" class="form-control form-control-sm" placeholder="0.00">
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small">Método 1</label>
+                        <select name="bar_metodo_1" class="form-select form-select-sm">
+                            <option>Efectivo</option><option>Yape</option><option>Tarjeta</option><option>Transferencia</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 mt-4 text-center"><span class="fw-bold fs-5">+</span></div>
+                </div>
+                <div class="row g-2 mt-2">
+                    <div class="col-md-5">
+                        <label class="form-label small">Monto 2</label>
+                        <input type="number" step="0.01" name="bar_pago_2" class="form-control form-control-sm" placeholder="0.00">
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small">Método 2</label>
+                        <select name="bar_metodo_2" class="form-select form-select-sm">
+                            <option>Efectivo</option><option>Yape</option><option>Tarjeta</option><option>Transferencia</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 mt-4"></div>
+                </div>
+            </div>
+
+            <!-- Botón único de envío -->
+            <button type="submit" class="btn btn-success w-100 mt-3">
+                <i class="fas fa-cash-register"></i> Registrar Venta
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleBarMixto() {
+    const mixto = document.getElementById('bar_toggle_mixto').checked;
+    document.getElementById('bar_pago_simple').style.display = mixto ? 'none' : 'flex';
+    document.getElementById('bar_pago_dividido').style.display = mixto ? 'block' : 'none';
+}
+</script>
+            <!-- 💰 Total calculado en tiempo real -->
+            <div class="mt-3 p-2 bg-light rounded text-end">
+                <strong>Total a Cobrar: </strong>
+                <span class="fs-4 text-primary" id="totalVenta">S/ 0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📋 HISTORIAL DE VENTAS HOY -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold">
+            🕐 Ventas de Hoy
+        </div>
+        <div class="card-body p-0">
+            {% if ventas_hoy %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Hora</th>
+                            <th>Producto</th>
+                            <th>Cant.</th>
+                            <th>P.Unit.</th>
+                            <th>Total</th>
+                            <th>Método</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in ventas_hoy %}
+                        <tr>
+                            <td>{{ v.fecha.strftime('%H:%M') }}</td>
+                            <td class="fw-bold">{{ v.producto.nombre }}</td>
+                            <td>{{ v.cantidad }}</td>
+                            <td>S/ {{ "%.2f"|format(v.precio_unitario) }}</td>
+                            <td class="fw-bold text-success">S/ {{ "%.2f"|format(v.total) }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ v.metodo_pago }}</span></td>
+                            <td>
+                                <a href="/bar/eliminar/{{ v.id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar esta venta?')">🗑️</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-center text-muted py-4">No hay ventas registradas hoy.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    // 🧠 LÓGICA DEL BUSCADOR Y CÁLCULO DE PRECIO
+
+    // 1. Filtrar productos mientras escribes
+    function filtrarProductos() {
+        const busqueda = document.getElementById('buscadorProducto').value.toLowerCase();
+        const select = document.getElementById('productoSelect');
+        const opciones = select.getElementsByTagName('option');
+        
+        let visibleCount = 0;
+
+        for (let i = 1; i < opciones.length; i++) { // Empezamos en 1 para saltar "-- Seleccionar --"
+            const opcion = opciones[i];
+            const nombre = opcion.getAttribute('data-nombre');
+            
+            if (nombre.includes(busqueda)) {
+                opcion.style.display = '';
+                visibleCount++;
+            } else {
+                opcion.style.display = 'none';
+            }
+        }
+        
+        // Auto-seleccionar si queda solo uno (Opcional, para más rapidez)
+        // if (visibleCount === 1) { ... }
+    }
+
+    // 2. Calcular total al cambiar producto o cantidad
+    document.getElementById('productoSelect').addEventListener('change', calcularTotal);
+    document.querySelector('input[name="cantidad"]').addEventListener('input', calcularTotal);
+    
+    function calcularTotal() {
+        const select = document.getElementById('productoSelect');
+        const option = select.options[select.selectedIndex];
+        const precio = parseFloat(option.getAttribute('data-price')) || 0;
+        const cantidad = parseInt(document.querySelector('input[name="cantidad"]').value) || 1;
+        
+        const total = precio * cantidad;
+        document.getElementById('totalVenta').textContent = `S/ ${total.toFixed(2)}`;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,26 @@
+# Base de datos (cada hotel tiene la suya)
+instance/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.spec
+
+# Backups
+backups/
+reportes/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Entorno virtual
+venv/
+env/
+python_portable/

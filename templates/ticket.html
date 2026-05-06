@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ticket #{{ reserva.id }} — Hotel Adams</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --black: #1C1C1C;
+            --cream: #EDEAE6;
+            --gray:  #888;
+            --border: #D5D0CA;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', sans-serif; }
+
+        body {
+            background: var(--cream);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 16px 60px;
+            color: var(--black);
+        }
+
+        /* ── Botonera (solo en pantalla, no imprime) ── */
+        .no-print {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .btn {
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+            border: none;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-dark  { background: var(--black); color: white; }
+        .btn-dark:hover { background: #333; }
+        .btn-outline { background: transparent; border: 2px solid var(--black); color: var(--black); }
+        .btn-outline:hover { background: var(--black); color: white; }
+
+        /* ── Ticket ── */
+        .ticket {
+            background: white;
+            width: 100%;
+            max-width: 520px;
+            border-radius: 12px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.10);
+            overflow: hidden;
+        }
+
+        /* Encabezado negro */
+        .ticket-header {
+            background: var(--black);
+            color: white;
+            padding: 28px 32px 24px;
+            text-align: center;
+        }
+        .ticket-header .logo-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 6px;
+        }
+        .ticket-header .logo-wrap img {
+            height: 44px;
+            filter: invert(1);
+        }
+        .ticket-header .brand-hotel {
+            font-size: 0.6rem;
+            letter-spacing: 5px;
+            opacity: 0.55;
+            text-transform: uppercase;
+        }
+        .ticket-header .brand-name {
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            line-height: 1;
+        }
+        .ticket-header .ruc-line {
+            font-size: 0.75rem;
+            opacity: 0.5;
+            margin-top: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        /* Banda del tipo de comprobante */
+        .ticket-tipo {
+            background: var(--cream);
+            text-align: center;
+            padding: 10px;
+            border-bottom: 1px dashed var(--border);
+        }
+        .ticket-tipo .tipo-label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--gray);
+        }
+        .ticket-tipo .tipo-numero {
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--black);
+        }
+
+        /* Cuerpo */
+        .ticket-body { padding: 24px 28px; }
+
+        .section-title {
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--gray);
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+        .info-row .label { color: var(--gray); font-size: 0.78rem; }
+        .info-row .value { font-weight: 600; text-align: right; max-width: 60%; }
+
+        .divider {
+            border: none;
+            border-top: 1px dashed var(--border);
+            margin: 18px 0;
+        }
+
+        /* Tabla de servicios */
+        .items-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+        .items-table th {
+            font-size: 0.65rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--gray);
+            font-weight: 600;
+            padding: 4px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .items-table td {
+            font-size: 0.82rem;
+            padding: 7px 0;
+            border-bottom: 1px solid #f0ede9;
+            vertical-align: top;
+        }
+        .items-table .text-right { text-align: right; font-weight: 600; }
+        .items-table .desc { color: var(--gray); font-size: 0.72rem; }
+
+        /* Totales */
+        .totales { margin-top: 14px; }
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+        .total-row.descuento .valor { color: #C0392B; font-weight: 600; }
+        .total-row.igv .label, .total-row.igv .valor { color: var(--gray); font-size: 0.8rem; }
+        .total-row.gran-total {
+            border-top: 2px solid var(--black);
+            padding-top: 10px;
+            margin-top: 8px;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+        .total-row.pagado .valor { color: #27AE60; font-weight: 600; }
+        .total-row.saldo .valor { color: #E74C3C; font-weight: 700; }
+        .total-row.saldo-cero .valor { color: #27AE60; font-weight: 600; }
+
+        /* Método de pago */
+        .metodo-badge {
+            display: inline-block;
+            background: var(--cream);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 5px 14px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-top: 10px;
+        }
+
+        /* Pie */
+        .ticket-footer {
+            background: var(--cream);
+            padding: 16px 28px;
+            text-align: center;
+            border-top: 1px dashed var(--border);
+        }
+        .ticket-footer p {
+            font-size: 0.72rem;
+            color: var(--gray);
+            line-height: 1.6;
+        }
+        .ticket-footer .gracias {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--black);
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+        }
+
+        /* Nota SUNAT */
+        .sunat-note {
+            font-size: 0.65rem;
+            color: #aaa;
+            text-align: center;
+            margin-top: 18px;
+            font-style: italic;
+        }
+
+        /* ── ESTILOS DE IMPRESIÓN ── */
+        @media print {
+            @page { margin: 8mm; size: 80mm auto; }
+
+            body { background: white; padding: 0; }
+            .no-print { display: none !important; }
+            .ticket {
+                box-shadow: none;
+                border-radius: 0;
+                max-width: 100%;
+            }
+            .ticket-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .ticket-tipo   { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .ticket-footer { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Botones (no se imprimen) -->
+    <div class="no-print">
+        <button class="btn btn-dark" onclick="window.print()">🖨️ Imprimir</button>
+        <a class="btn btn-outline" href="/checkout/{{ reserva.id }}">← Volver</a>
+        <a class="btn btn-outline" href="/">Dashboard</a>
+    </div>
+
+    <div class="ticket">
+
+        <!-- Encabezado -->
+        <div class="ticket-header">
+            <div class="logo-wrap">
+                <img src="/static/img/logo.svg" alt="Logo">
+                <div>
+                    <div class="brand-hotel">Hotel</div>
+                    <div class="brand-name">Adams</div>
+                </div>
+            </div>
+            <div class="ruc-line">
+                RUC: 20XXXXXXXXX &nbsp;|&nbsp; Av. Principal 123, Lima, Perú<br>
+                Tel: (01) XXX-XXXX &nbsp;|&nbsp; hoteladams@correo.com
+            </div>
+        </div>
+
+        <!-- Tipo de comprobante -->
+        <div class="ticket-tipo">
+            <div class="tipo-label">Comprobante de Pago</div>
+            <div class="tipo-numero">BOLETA DE VENTA &nbsp;—&nbsp; B001-{{ '%08d' % reserva.id }}</div>
+        </div>
+
+        <div class="ticket-body">
+
+            <!-- Fecha y correlativo -->
+            <div class="info-row" style="margin-bottom:14px">
+                <span class="label">Fecha de emisión</span>
+                <span class="value">{{ now.strftime('%d/%m/%Y %H:%M') }}</span>
+            </div>
+
+            <!-- Datos del cliente -->
+            <div class="section-title">Datos del Cliente</div>
+            <div class="info-row">
+                <span class="label">Nombre</span>
+                <span class="value">{{ reserva.huesped.nombre }} {{ reserva.huesped.apellido }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label">DNI / Doc.</span>
+                <span class="value">{{ reserva.huesped.dni }}</span>
+            </div>
+            {% if reserva.huesped.nacionalidad %}
+            <div class="info-row">
+                <span class="label">Nacionalidad</span>
+                <span class="value">{{ reserva.huesped.nacionalidad }}</span>
+            </div>
+            {% endif %}
+
+            <hr class="divider">
+
+            <!-- Detalle de hospedaje -->
+            <div class="section-title">Detalle de Servicios</div>
+
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th style="width:50%">Descripción</th>
+                        <th style="text-align:center">Cant.</th>
+                        <th style="text-align:right">P.Unit.</th>
+                        <th style="text-align:right">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Hospedaje -->
+                    <tr>
+                        <td>
+                            Hab. {{ reserva.habitacion.numero }} ({{ reserva.habitacion.tipo }})
+                            <div class="desc">
+                                {{ reserva.fecha_entrada.strftime('%d/%m/%Y') }} →
+                                {{ reserva.fecha_salida.strftime('%d/%m/%Y') }}
+                            </div>
+                        </td>
+                        <td style="text-align:center">{{ noches }}</td>
+                        <td style="text-align:right">S/ {{ "%.2f"|format(reserva.habitacion.precio_base) }}</td>
+                        <td class="text-right">S/ {{ "%.2f"|format(reserva.habitacion.precio_base * noches) }}</td>
+                    </tr>
+
+                    <!-- Extras / Mini-bar -->
+                    {% for cargo in reserva.cargos_extras %}
+                    <tr>
+                        <td>
+                            {{ cargo.producto.nombre }}
+                            <div class="desc">Mini-bar / Extras</div>
+                        </td>
+                        <td style="text-align:center">{{ cargo.cantidad }}</td>
+                        <td style="text-align:right">S/ {{ "%.2f"|format(cargo.precio_unitario) }}</td>
+                        <td class="text-right">S/ {{ "%.2f"|format(cargo.cantidad * cargo.precio_unitario) }}</td>
+                    </tr>
+                    {% endfor %}
+
+                    <!-- Servicios adicionales -->
+                    {% for orden in reserva.ordenes_servicio if orden.cliente_tipo == 'Huésped' %}
+                        {% for d in orden.detalles %}
+                        <tr>
+                            <td>
+                                {{ d.servicio.nombre }}
+                                <div class="desc">{{ d.servicio.categoria }}</div>
+                            </td>
+                            <td style="text-align:center">{{ d.cantidad }}</td>
+                            <td style="text-align:right">S/ {{ "%.2f"|format(d.precio_unitario) }}</td>
+                            <td class="text-right">S/ {{ "%.2f"|format(d.subtotal) }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <!-- Totales -->
+            <div class="totales">
+
+                {% if reserva.descuento and reserva.descuento > 0 %}
+                <div class="total-row descuento">
+                    <span class="label">Descuento</span>
+                    <span class="valor">- S/ {{ "%.2f"|format(reserva.descuento) }}</span>
+                </div>
+                {% endif %}
+
+                {% if reserva.cargo_ig and reserva.cargo_ig > 0 %}
+                <div class="total-row">
+                    <span class="label">Cargo adicional / IG</span>
+                    <span class="valor">+ S/ {{ "%.2f"|format(reserva.cargo_ig) }}</span>
+                </div>
+                {% endif %}
+
+                <!-- Desglose IGV para SUNAT -->
+                <div class="total-row igv">
+                    <span class="label">Valor de venta (sin IGV)</span>
+                    <span class="valor">S/ {{ "%.2f"|format(reserva.precio_total / 1.18) }}</span>
+                </div>
+                <div class="total-row igv">
+                    <span class="label">IGV (18%)</span>
+                    <span class="valor">S/ {{ "%.2f"|format(reserva.precio_total - reserva.precio_total / 1.18) }}</span>
+                </div>
+
+                <div class="total-row gran-total">
+                    <span>TOTAL</span>
+                    <span>S/ {{ "%.2f"|format(reserva.precio_total) }}</span>
+                </div>
+
+                <div class="total-row pagado">
+                    <span class="label">Pagado</span>
+                    <span class="valor">S/ {{ "%.2f"|format(reserva.precio_pagado) }}</span>
+                </div>
+
+                {% set saldo = reserva.precio_total - reserva.precio_pagado %}
+                {% if saldo > 0.5 %}
+                <div class="total-row saldo">
+                    <span class="label">Saldo pendiente</span>
+                    <span class="valor">S/ {{ "%.2f"|format(saldo) }}</span>
+                </div>
+                {% else %}
+                <div class="total-row saldo-cero">
+                    <span class="label">Saldo</span>
+                    <span class="valor">✓ Cuenta saldada</span>
+                </div>
+                {% endif %}
+
+                <div style="margin-top:10px">
+                    <span class="metodo-badge">💳 {{ reserva.metodo_pago or 'No especificado' }}</span>
+                </div>
+            </div>
+
+            {% if reserva.observaciones %}
+            <hr class="divider">
+            <div class="section-title">Observaciones</div>
+            <p style="font-size:0.78rem; color: var(--gray); line-height:1.5">{{ reserva.observaciones }}</p>
+            {% endif %}
+
+        </div>
+
+        <!-- Pie del ticket -->
+        <div class="ticket-footer">
+            <p class="gracias">¡Gracias por su preferencia!</p>
+            <p>
+                Habitación {{ reserva.habitacion.numero }} &nbsp;·&nbsp;
+                {{ noches }} noche{{ 's' if noches != 1 else '' }}<br>
+                Check-in: {{ reserva.fecha_entrada.strftime('%d/%m/%Y') }} &nbsp;·&nbsp;
+                Check-out: {{ reserva.fecha_salida.strftime('%d/%m/%Y') }}
+            </p>
+        </div>
+
+    </div>
+
+    <p class="sunat-note">
+        * Documento generado internamente. Para emisión electrónica ante SUNAT,<br>
+        configure su RUC y serie en el sistema.
+    </p>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- Left wing -->
+  <polygon points="60,8 10,100 30,100 60,34" fill="#1C1C1C"/>
+  <!-- Right wing -->
+  <polygon points="60,8 110,100 90,100 60,34" fill="#1C1C1C"/>
+</svg>

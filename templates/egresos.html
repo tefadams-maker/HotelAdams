@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0" style="letter-spacing:1px">
+            <i class="fas fa-file-invoice-dollar me-2 text-secondary"></i>Egresos / Gastos
+        </h4>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoEgreso">
+            <i class="fas fa-plus me-1"></i> Registrar Gasto
+        </button>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-body p-4">
+            <form method="GET" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Desde</label>
+                    <input type="date" name="fecha_inicio" class="form-control" value="{{ fecha_inicio }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Hasta</label>
+                    <input type="date" name="fecha_fin" class="form-control" value="{{ fecha_fin }}">
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter me-1"></i> Filtrar
+                    </button>
+                    <a href="/egresos" class="btn btn-outline-secondary">
+                        <i class="fas fa-times"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Total -->
+    <div class="alert border-0 shadow-sm mb-4 d-flex justify-content-between align-items-center"
+         style="background:#fff8f8;border-left:4px solid #E74C3C !important">
+        <span class="fw-semibold text-muted">Total en el período</span>
+        <span class="fw-bold fs-5 text-danger">S/ {{ '%.2f'|format(total) }}</span>
+    </div>
+
+    <!-- Tabla de egresos -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header" style="background:#1C1C1C;color:#fff">
+            <i class="fas fa-list me-2"></i><span class="fw-bold">Listado de Gastos</span>
+            <span class="badge bg-secondary ms-2">{{ egresos|length }}</span>
+        </div>
+        {% if egresos %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead style="background:#F5F3F0">
+                    <tr>
+                        <th class="ps-4">Fecha</th>
+                        <th>Categoría</th>
+                        <th>Descripción</th>
+                        <th>Registrado por</th>
+                        <th class="text-end">Monto</th>
+                        <th class="pe-4 text-center">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in egresos %}
+                    <tr>
+                        <td class="ps-4 text-muted" style="font-size:.85rem">
+                            {{ e.fecha.strftime('%d/%m/%Y %H:%M') }}
+                        </td>
+                        <td>
+                            <span class="badge" style="background:#1C1C1C">{{ e.categoria }}</span>
+                        </td>
+                        <td>{{ e.descripcion }}</td>
+                        <td class="text-muted" style="font-size:.85rem">{{ e.registrado_por or '-' }}</td>
+                        <td class="text-end fw-bold text-danger">S/ {{ '%.2f'|format(e.monto) }}</td>
+                        <td class="pe-4 text-center">
+                            {% if session.get('usuario_rol') == 'Supervisor' %}
+                            <a href="/egresos/eliminar/{{ e.id }}"
+                               class="btn btn-sm btn-outline-danger"
+                               onclick="return confirm('¿Eliminar este gasto?')">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot style="background:#F5F3F0">
+                    <tr>
+                        <td colspan="4" class="ps-4 fw-bold text-end">TOTAL:</td>
+                        <td class="fw-bold text-danger text-end">S/ {{ '%.2f'|format(total) }}</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="card-body text-center py-5 text-muted">
+            <i class="fas fa-inbox fa-2x mb-3 d-block opacity-25"></i>
+            No hay egresos registrados en este período.
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- Modal Nuevo Egreso -->
+<div class="modal fade" id="modalNuevoEgreso" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="/egresos/crear">
+                <div class="modal-header" style="background:#1C1C1C;color:#fff">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fas fa-plus-circle me-2"></i>Registrar Gasto
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Categoría</label>
+                        <select name="categoria" class="form-select" required id="sel_categoria" onchange="toggleCompra()">
+                            {% for cat in categorias %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Sección extra solo para Compras / Inventario -->
+                    <div id="seccion_compra" class="mb-3 p-3 rounded" style="background:#f5f3f0;border:1px solid #D5D0CA;display:none">
+                        <p class="fw-bold mb-2" style="font-size:.8rem;letter-spacing:1px">📦 ENTRADA DE STOCK</p>
+                        <div class="mb-2">
+                            <label class="form-label" style="font-size:.8rem">Producto que ingresa</label>
+                            <select name="producto_id" id="sel_producto" class="form-select form-select-sm">
+                                <option value="">— Solo registrar el gasto, sin stock —</option>
+                                {% for p in productos %}
+                                <option value="{{ p.id }}" data-stock="{{ p.stock }}">
+                                    {{ p.nombre }} (stock actual: {{ p.stock }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-1">
+                            <label class="form-label" style="font-size:.8rem">Cantidad que entra al stock</label>
+                            <input type="number" name="cantidad_comprada" id="input_cantidad"
+                                   class="form-control form-control-sm" min="0" value="0"
+                                   oninput="mostrarNuevoStock()">
+                        </div>
+                        <div id="preview_stock" class="text-muted mt-1" style="font-size:.78rem"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Descripción</label>
+                        <input type="text" name="descripcion" class="form-control"
+                               placeholder="Ej: Compra de cervezas, reposición de jabones…" required maxlength="200">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Monto (S/)</label>
+                        <input type="number" step="0.01" min="0.01" name="monto" class="form-control"
+                               placeholder="0.00" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i> Guardar Gasto
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleCompra() {
+    const cat = document.getElementById('sel_categoria').value;
+    const sec = document.getElementById('seccion_compra');
+    sec.style.display = (cat === 'Compras / Inventario') ? 'block' : 'none';
+    if (cat !== 'Compras / Inventario') {
+        document.getElementById('sel_producto').value = '';
+        document.getElementById('input_cantidad').value = 0;
+        document.getElementById('preview_stock').textContent = '';
+    }
+}
+
+function mostrarNuevoStock() {
+    const sel = document.getElementById('sel_producto');
+    const opt = sel.options[sel.selectedIndex];
+    const stockActual = parseInt(opt?.dataset?.stock ?? 0);
+    const cantidad = parseInt(document.getElementById('input_cantidad').value) || 0;
+    const preview = document.getElementById('preview_stock');
+    if (sel.value && cantidad > 0) {
+        preview.innerHTML = `Stock actual: <strong>${stockActual}</strong> → después: <strong class="text-success">${stockActual + cantidad}</strong>`;
+    } else {
+        preview.textContent = '';
+    }
+}
+
+document.getElementById('sel_producto')?.addEventListener('change', mostrarNuevoStock);
+</script>
+{% endblock %}
